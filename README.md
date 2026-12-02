@@ -63,7 +63,7 @@ docker compose -f docker-compose.yml -f docker-compose.postgres.yml up -d
 | Threads | Your own Meta app (OAuth) | 500 | No | No |
 | Tumblr | Your own developer app (OAuth 2.0) | 10000 | No | No |
 
-"Tested live" means a real post was scheduled and published by this edition against the real service during release testing. The adapters are ported from the TimeToPost Cloud integrations, which run in production, and each one has the same request shapes and error handling.
+"Tested live" means a post was scheduled in the UI and published by the worker against the real service API during release testing. WordPress was tested against WordPress 6 (official Docker image) with an application password, on SQLite and on Postgres. The adapters are ported from the TimeToPost Cloud integrations, which run in production, and each one has the same request shapes and error handling.
 
 For article networks (WordPress, Ghost, DEV, Write.as) the first line of the post is the title and the rest is the body. For Buttondown the first line is the subject. WordPress and Ghost connections can be set to publish or to save drafts.
 
