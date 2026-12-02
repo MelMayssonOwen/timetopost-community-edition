@@ -103,21 +103,22 @@ export function composeForm(opts: { accounts: Account[]; csrf: string; timezone:
 <div class="actions"><button type="submit">Save post</button></div></form></div><script>${COMPOSE_JS}</script>`;
 }
 
-export function postSummary(p: PostWithDeliveries): string {
+export function postSummary(p: PostWithDeliveries, linkSelf = true): string {
   const deliveries = p.deliveries.map(d => {
     const n = getNetwork(d.network);
     const link = d.remote_url ? ` <a href="${esc(d.remote_url)}" target="_blank" rel="noopener">View post</a>` : d.remote_id ? ` <span class="muted">id ${esc(d.remote_id)}</span>` : '';
     const retry = d.status === 'scheduled' && d.attempts > 0 ? ` <span class="muted">retry ${d.attempts + 1} of ${MAX_ATTEMPTS}</span>` : '';
-    return `<div class="deliv">${statusBadge(d.status)} ${esc(n?.label || d.network)}: ${esc(d.display_name)}${link}${retry}${d.error && d.status !== 'sent' ? `<div class="small" style="color:var(--bad)">${esc(d.error)}</div>` : ''}</div>`;
+    const sentAt = d.status === 'sent' && d.sent_at ? ` <span class="muted">at ${esc(formatInZone(d.sent_at, p.timezone).replace(/ \(.*\)$/, ''))}</span>` : '';
+    return `<div class="deliv">${statusBadge(d.status)} ${esc(n?.label || d.network)}: ${esc(d.display_name)}${sentAt}${link}${retry}${d.error && d.status !== 'sent' ? `<div class="small" style="color:var(--bad)">${esc(d.error)}</div>` : ''}</div>`;
   }).join('');
-  return `<div class="post"><div class="small muted">${esc(formatInZone(p.scheduled_at, p.timezone))} · <a href="/posts/${esc(p.id)}">Open</a></div>
+  return `<div class="post"><div class="small muted">${esc(formatInZone(p.scheduled_at, p.timezone))}${linkSelf ? ` · <a href="/posts/${esc(p.id)}">Open</a>` : ''}</div>
 <p>${esc(p.text.length > 400 ? p.text.slice(0, 400) + '...' : p.text)}${p.media_id ? ' <span class="badge">image</span>' : ''}</p>${deliveries}</div>`;
 }
 
 export function queuePage(opts: { posts: PostWithDeliveries[]; accounts: Account[]; csrf: string; timezone: string; filter: string; error?: string; notice?: string; values?: Record<string, string> }): string {
   const tabs = [['upcoming', 'Upcoming'], ['sent', 'Sent'], ['problems', 'Failed'], ['all', 'All']]
     .map(([k, l]) => `<a href="/?filter=${k}" class="${opts.filter === k ? 'on' : ''}">${l}</a>`).join('');
-  const list = opts.posts.length ? opts.posts.map(postSummary).join('') : '<p class="muted">Nothing here yet.</p>';
+  const list = opts.posts.length ? opts.posts.map(p => postSummary(p)).join('') : '<p class="muted">Nothing here yet.</p>';
   return layout({
     title: 'Queue', active: 'queue', authed: true, csrf: opts.csrf,
     body: `${opts.notice ? `<div class="note">${esc(opts.notice)}</div>` : ''}${composeForm(opts)}
@@ -140,7 +141,7 @@ export function postPage(opts: { post: PostWithDeliveries; csrf: string; editabl
   return layout({
     title: 'Post', active: 'queue', authed: true, csrf: opts.csrf,
     body: `<p><a href="/">Back to queue</a></p>${opts.error ? `<div class="err">${esc(opts.error)}</div>` : ''}${opts.notice ? `<div class="note">${esc(opts.notice)}</div>` : ''}${uncertain}
-<div class="card"><h1>Post</h1>${postSummary(p)}<div class="actions">
+<div class="card"><h1>Post</h1>${postSummary(p, false)}<div class="actions">
 ${canCancel ? `<form method="post" action="/posts/${esc(p.id)}/cancel" class="inline">${hidden}<button class="ghost" type="submit">Cancel scheduled</button></form>` : ''}
 ${canRetry ? `<form method="post" action="/posts/${esc(p.id)}/retry" class="inline">${hidden}<button type="submit">Retry failed now</button></form>` : ''}
 <form method="post" action="/posts/${esc(p.id)}/delete" class="inline" onsubmit="return confirm('Delete this post from the queue? Posts already sent stay on the networks.')">${hidden}<button class="danger" type="submit">Delete</button></form>
