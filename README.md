@@ -17,7 +17,7 @@ It is the posting core of [TimeToPost](https://timetopost.co/?utm_source=github&
 You need Docker with Compose.
 
 ```sh
-git clone <this repository> timetopost-community
+git clone https://github.com/MelMayssonOwen/timetopost-community-edition.git timetopost-community
 cd timetopost-community
 ./install.sh
 ```
